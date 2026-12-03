@@ -6,7 +6,7 @@ set -euo pipefail
 
 MCP_URL="${MCP_URL:-http://localhost:8080/mcp}"
 TOKEN="${MCP_AUTH_TOKEN:-$(grep -E '^MCP_AUTH_TOKEN=' .env 2>/dev/null | cut -d= -f2- || true)}"
-APK_NAME="${1:-$(ls apks/*.apk 2>/dev/null | head -1 | xargs -r basename)}"
+APK_NAME="${1:-$(ls apks/*.apk 2>/dev/null | head -1 | xargs -r basename || true)}"
 SESSION=""
 
 if [ -z "$APK_NAME" ]; then
@@ -17,13 +17,19 @@ fi
 rpc() { # rpc <method> <params-json> [timeout-seconds] ; prints the JSON-RPC response
   local method="$1" params="${2:-{\}}" timeout="${3:-60}"
   local headers=(-H "Content-Type: application/json" -H "Accept: application/json, text/event-stream")
-  [ -n "$TOKEN" ] && headers+=(-H "Authorization: Bearer $TOKEN")
-  [ -n "$SESSION" ] && headers+=(-H "Mcp-Session-Id: $SESSION")
+  if [ -n "$TOKEN" ]; then headers+=(-H "Authorization: Bearer $TOKEN"); fi
+  if [ -n "$SESSION" ]; then headers+=(-H "Mcp-Session-Id: $SESSION"); fi
   # The server answers on an SSE stream it keeps open, so stop reading at the first
   # message: head closes the pipe and curl exits instead of waiting for the timeout.
+  #
+  # That makes the read deliberately partial: curl is killed by SIGPIPE (exit 141)
+  # and `set -o pipefail` reports the pipeline as failed on a success path. The
+  # trailing `|| true` is what stops `set -e` aborting here. Without it the script
+  # dies right after "tools/list" on Linux, while still passing on Git Bash where
+  # curl happens not to be signalled.
   curl -sS --no-buffer -m "$timeout" "${headers[@]}" \
       -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"$method\",\"params\":$params}" "$MCP_URL" 2>/dev/null \
-    | sed -n -e 's/^data: \{0,1\}//p' -e '/^{/p' | head -1
+    | sed -n -e 's/^data: \{0,1\}//p' -e '/^{/p' | head -1 || true
 }
 
 value() { # value <json> <key> -> first match, strings or numbers
@@ -36,7 +42,9 @@ init_headers=$(curl -sS -m 30 -D - -o /tmp/mcp-init.json \
   ${TOKEN:+-H "Authorization: Bearer $TOKEN"} \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke-test","version":"1"}}}' \
   "$MCP_URL")
-SESSION=$(printf '%s' "$init_headers" | grep -i '^mcp-session-id:' | cut -d' ' -f2 | tr -d '\r')
+# grep exits 1 when the header is absent, and pipefail would make that fatal before
+# the clearer "initialize failed" check below can say why.
+SESSION=$(printf '%s' "$init_headers" | grep -i '^mcp-session-id:' | cut -d' ' -f2 | tr -d '\r' || true)
 grep -q '"serverInfo"' /tmp/mcp-init.json || { echo "initialize failed:"; cat /tmp/mcp-init.json; exit 1; }
 rpc "notifications/initialized" "{}" 10 > /dev/null 2>&1 || true
 

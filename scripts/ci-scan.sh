@@ -32,11 +32,13 @@ APP_NAME="$(basename "$APP_PATH")"
 rpc() { # rpc <method> <params-json> [timeout]
   local method="$1" params="${2:-{\}}" timeout="${3:-120}"
   local headers=(-H "Content-Type: application/json" -H "Accept: application/json, text/event-stream")
-  [ -n "$TOKEN" ] && headers+=(-H "Authorization: Bearer $TOKEN")
-  [ -n "$SESSION" ] && headers+=(-H "Mcp-Session-Id: $SESSION")
+  if [ -n "$TOKEN" ]; then headers+=(-H "Authorization: Bearer $TOKEN"); fi
+  if [ -n "$SESSION" ]; then headers+=(-H "Mcp-Session-Id: $SESSION"); fi
+  # head closes the pipe below, so curl dies of SIGPIPE (141) and pipefail would
+  # call this a failure on a success path. See scripts/smoke-test.sh for detail.
   curl -sS --no-buffer -m "$timeout" "${headers[@]}" \
       -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"$method\",\"params\":$params}" "$MCP_URL" 2>/dev/null \
-    | sed -n -e 's/^data: \{0,1\}//p' -e '/^{/p' | head -1
+    | sed -n -e 's/^data: \{0,1\}//p' -e '/^{/p' | head -1 || true
 }
 
 value() { { printf '%s' "$1" | grep -o "\\\\\"$2\\\\\":[^,}]*" || true; } | head -1 | sed 's/.*://; s/\\\"//g; s/"//g'; }
