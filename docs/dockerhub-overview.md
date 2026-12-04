@@ -1,19 +1,3 @@
-# Docker Hub overview
-
-Paste everything below the line into the Docker Hub repository description
-(**Repository → Manage repository → Description**). The short description, limited to 100
-characters, is:
-
-```text
-MCP server for MobSF: static and runtime mobile app security scans, as JSON and SARIF
-```
-
-The text below already points at `sure4docker/mobsf-mcp`.
-
-For the repository image, upload `assets/logo-512.png` (Docker Hub does not accept SVG).
-
----
-
 # mobsf-mcp
 
 An MCP ([Model Context Protocol](https://modelcontextprotocol.io)) server for
@@ -84,7 +68,7 @@ As a stdio server launched by your MCP client:
 ## Tags
 | Tag | What it is |
 |---|---|
-| `1.0.0` | the 1.0.0 release, immutable |
+| `<version>` | a specific release, e.g. `1.0.0`; immutable |
 | `latest` | the newest stable release |
 
 Both are multi-architecture: `linux/amd64` and `linux/arm64`.
@@ -94,8 +78,8 @@ Signed by the GitHub Actions workflow that built it, so the signature identifies
 pipeline and the tag rather than whoever had push access to this account:
 
 ```bash
-cosign verify sure4docker/mobsf-mcp:1.0.0 \
-  --certificate-identity "https://github.com/sethiraj/mobile-security-mcp/.github/workflows/release.yml@refs/tags/v1.0.0" \
+cosign verify sure4docker/mobsf-mcp:latest \
+  --certificate-identity-regexp "^https://github\.com/sethiraj/mobile-security-mcp/\.github/workflows/release\.yml@refs/tags/v.*$" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 ```
 

@@ -35,9 +35,15 @@ registry. Nothing here runs by itself.
    **Until these exist, pushing a `v*` tag fails at the login step** and nothing is
    published.
 
-5. **Create the Docker Hub repository** `sure4docker/mobsf-mcp`, paste
-   `docs/dockerhub-overview.md` into its description, and upload `assets/logo-512.png`
-   (Docker Hub does not accept SVG).
+5. **Create the Docker Hub repository** `sure4docker/mobsf-mcp` and upload
+   `assets/logo-512.png` as its image (Docker Hub does not accept SVG). Set the short
+   description by hand, once: Docker Hub caps it at 100 characters while the GitHub
+   repository description is longer, so the workflow does not sync it.
+
+   The long overview is published from `docs/dockerhub-overview.md` by the release
+   workflow on every stable tag, so that file is the source of truth and is pasted
+   nowhere. To set it before the first release, or if the sync step fails, paste the
+   file into *Repository → Overview → Edit* on Docker Hub.
 
 ## Each release
 
