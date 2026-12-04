@@ -5,7 +5,7 @@ Paste everything below the line into the Docker Hub repository description
 characters, is:
 
 ```text
-MCP server for MobSF: scan Android and iOS apps, get findings as JSON
+MCP server for MobSF: static and runtime mobile app security scans, as JSON and SARIF
 ```
 
 The text below already points at `sure4docker/mobsf-mcp`.
@@ -81,9 +81,32 @@ As a stdio server launched by your MCP client:
 | `MCP_AUTH_TOKEN` | none | Required in http mode; clients send `Authorization: Bearer <token>` |
 | `UPLOAD_DIR` / `REPORT_DIR` | `/data/apks` / `/data/reports` | Mounted input and output folders |
 
+## Tags
+| Tag | What it is |
+|---|---|
+| `1.0.0` | the 1.0.0 release, immutable |
+| `latest` | the newest stable release |
+
+Both are multi-architecture: `linux/amd64` and `linux/arm64`.
+
+## Verifying this image
+Signed by the GitHub Actions workflow that built it, so the signature identifies the
+pipeline and the tag rather than whoever had push access to this account:
+
+```bash
+cosign verify sure4docker/mobsf-mcp:1.0.0 \
+  --certificate-identity "https://github.com/sethiraj/mobile-security-mcp/.github/workflows/release.yml@refs/tags/v1.0.0" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
+```
+
+An SBOM and build provenance are attached to the same manifest.
+
 ## Notes
 - Runs as a non-root user. HTTP mode refuses to start without `MCP_AUTH_TOKEN`, and publishing
   the port on loopback is recommended.
-- Images are built for `linux/amd64` and `linux/arm64` and signed with cosign.
+- **Upgrading MobSF:** MobSF adds database columns between releases and does not migrate an
+  existing volume, so after a MobSF image update every scan can fail with
+  `HTTP 500 {"error": "'Attribute not found.'"}`. Run `docker compose down -v` and start
+  again. Verified against MobSF 4.6.9.
 - MIT licensed. Source, full tool list and documentation:
   https://github.com/sethiraj/mobile-security-mcp

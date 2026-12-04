@@ -11,3 +11,6 @@ apks/*
 !apks/.gitkeep
 reports/*
 !reports/.gitkeep
+
+# promo video sources and renders (not part of the build)
+media/

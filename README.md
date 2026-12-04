@@ -6,7 +6,8 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
-  <img alt="Version" src="https://img.shields.io/badge/version-1.0.0--beta.2-blue.svg">
+  <a href="https://hub.docker.com/r/sure4docker/mobsf-mcp"><img alt="Docker Hub" src="https://img.shields.io/badge/docker-sure4docker%2Fmobsf--mcp-2496ed.svg"></a>
+  <img alt="Version" src="https://img.shields.io/badge/version-1.0.0-blue.svg">
   <img alt="Java 21" src="https://img.shields.io/badge/Java-21-orange.svg">
   <img alt="Spring AI" src="https://img.shields.io/badge/Spring%20AI-2.0-6db33f.svg">
   <img alt="MCP" src="https://img.shields.io/badge/MCP-stdio%20%2B%20Streamable%20HTTP-6f42c1.svg">
@@ -19,16 +20,17 @@ An MCP ([Model Context Protocol](https://modelcontextprotocol.io)) server for [M
 > report MobSF bugs to [the MobSF project](https://github.com/MobSF/Mobile-Security-Framework-MobSF/issues)
 > and anything about this server here.
 
-> Status: **1.0.0.** Verified end to end against the official MobSF image and a real
-> Android emulator: static analysis, JSON and SARIF reports, the app index, version
-> comparison, suppression, retention, the hardened HTTP mode, and dynamic analysis —
-> activity testing, screenshots, observed traffic, TLS tests, logcat, and Frida
-> instrumentation with recorded API calls.
+> Status: **1.0.0 — published.** `docker pull sure4docker/mobsf-mcp` gets a multi-arch
+> (amd64 + arm64) image with an SBOM and build provenance, signed by the release workflow.
+> Verified end to end against MobSF 4.6.9 and a real Android emulator: static analysis, JSON
+> and SARIF reports, the app index, version comparison, suppression, retention, the hardened
+> HTTP mode, and dynamic analysis — activity testing, screenshots, observed traffic, TLS
+> tests, logcat, and Frida instrumentation with recorded API calls.
 >
 > Dynamic analysis needs a rooted, writable-system device and three workarounds for MobSF
 > bugs; the compose file handles one of them for you. Read
 > [docs/dynamic-analysis-setup.md](docs/dynamic-analysis-setup.md) before your first run.
-> See [MILESTONES.md](MILESTONES.md) and [CHANGELOG.md](CHANGELOG.md).
+> See [CHANGELOG.md](CHANGELOG.md).
 >
 > Only analyze apps you are authorized to test.
 
@@ -40,6 +42,11 @@ cp ~/Downloads/app.apk ./apks/
 bash scripts/smoke-test.sh app.apk
 ```
 The MCP endpoint is `http://localhost:8080/mcp`, the MobSF UI is `http://localhost:8000` (mobsf/mobsf), apps go in `./apks`, and PDF reports come back in `./reports`.
+
+> **If MobSF was already running before an image update**, every scan may fail with
+> `HTTP 500 {"error": "'Attribute not found.'"}`. MobSF adds database columns between
+> releases and does not migrate an existing volume. `docker compose down -v` and start
+> again — that deletes MobSF's scan history, not your exported reports in `./reports`.
 
 Connect Claude Code:
 ```bash
@@ -65,6 +72,19 @@ docker run -d -p 127.0.0.1:8080:8080 -e MOBSF_URL=http://host.docker.internal:80
 `--transport=stdio` and `MCP_TRANSPORT=stdio` do the same thing; the argument wins if both are set. Without either, the server runs over HTTP.
 
 Without Docker: `./mvnw package -DskipTests` then `java -jar target/mobsf-mcp.jar [--transport=stdio]`.
+
+## Verifying the image
+Every release is signed by the GitHub Actions workflow that built it, so the signature
+identifies *the pipeline and the tag*, not whoever happened to have push access:
+
+```bash
+cosign verify sure4docker/mobsf-mcp:1.0.0 \
+  --certificate-identity "https://github.com/sethiraj/mobile-security-mcp/.github/workflows/release.yml@refs/tags/v1.0.0" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
+```
+
+The image also carries an SBOM and build provenance, which `docker buildx imagetools
+inspect sure4docker/mobsf-mcp:1.0.0` lists alongside the amd64 and arm64 manifests.
 
 ## Configuration
 | Env var | Default | Purpose |
